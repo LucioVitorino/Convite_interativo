@@ -1,0 +1,338 @@
+
+/* Página */
+
+.page {
+  min-height: 100vh;
+  min-height: 100svh;
+
+  display: grid;
+  place-items: center;
+
+  padding: 48px 20px;
+
+  background:
+    radial-gradient(
+      ellipse at top,
+      rgba(255, 255, 255, 0.8),
+      transparent 65%
+    ),
+    var(--color-background);
+}
+
+/* Área principal */
+
+.scene {
+  width: 100%;
+  max-width: 600px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  gap: 18px;
+
+  text-align: center;
+}
+
+/* Identificação */
+
+.eyebrow {
+  color: var(--color-gold);
+
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Título */
+
+.title {
+  color: var(--color-gold);
+
+  font-family: var(--font-body);
+  font-size: clamp(32px, 6vw, 48px);
+  font-weight: 500;
+
+  line-height: 1.1;
+}
+
+/* Envelope */
+
+.envelope {
+  position: relative;
+
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+
+  width: min(82vw, 390px);
+  aspect-ratio: 1.48;
+
+  margin: 28px 0;
+
+  cursor: pointer;
+  perspective: 1000px;
+
+  filter:
+    drop-shadow(0 18px 22px rgba(65, 52, 30, 0.16));
+}
+
+.envelope:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 8px;
+  border-radius: 5px;
+}
+
+/* Parte traseira */
+
+.back {
+  position: absolute;
+  inset: 0;
+
+  border: 1px solid #D8CBAE;
+  border-radius: 5px;
+
+  background: linear-gradient(
+    145deg,
+    #E9DEC8,
+    #F8F0E1
+  );
+
+  z-index: 0;
+}
+
+/* Cartão */
+
+.card {
+  position: absolute;
+
+  left: 8%;
+  bottom: 4%;
+
+  width: 84%;
+  height: 90%;
+
+  background: linear-gradient(
+    135deg,
+    #FFFEF9,
+    #F4EFE4
+  );
+
+  border: 1px solid #DED3BC;
+  border-radius: 3px;
+
+  box-shadow:
+    0 2px 8px rgba(65, 52, 30, 0.12);
+
+  transform: translateY(0);
+
+  transition:
+    transform 2600ms cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  transition-delay: 300ms;
+
+  z-index: 1;
+}
+
+/* Dobras laterais */
+
+.sideLeft,
+.sideRight {
+  position: absolute;
+  inset: 0;
+
+  z-index: 2;
+}
+
+.sideLeft {
+  background: #E9DFC9;
+
+  clip-path: polygon(
+    0 0,
+    50% 55%,
+    0 100%
+  );
+}
+
+.sideRight {
+  background: #E2D5BB;
+
+  clip-path: polygon(
+    100% 0,
+    50% 55%,
+    100% 100%
+  );
+}
+
+/* Parte frontal */
+
+.front {
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    135deg,
+    #F5EBDD,
+    #E8DCC6
+  );
+
+  clip-path: polygon(
+    0 100%,
+    0 0,
+    50% 56%,
+    100% 0,
+    100% 100%
+  );
+
+  z-index: 3;
+}
+
+/* Aba superior */
+
+.flap {
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    160deg,
+    #F7EFDF,
+    #E6D9C0
+  );
+
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    50% 59%
+  );
+
+  filter: drop-shadow(
+    0 3px 3px rgba(70, 55, 30, 0.12)
+  );
+
+  transform-origin: top center;
+  transform: rotateX(0deg);
+
+  transition:
+    transform 1800ms cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  backface-visibility: hidden;
+
+  z-index: 4;
+}
+
+/* Selo */
+
+.seal {
+  position: absolute;
+
+  left: 50%;
+  top: 55%;
+
+  transform: translate(-50%, -50%);
+
+  width: 64px;
+  height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  gap: 2px;
+
+  border: 2px solid #A48A53;
+  border-radius: 50%;
+
+  background: radial-gradient(
+    circle at 35% 30%,
+    #A78B53,
+    #786035
+  );
+
+  color: #FFF8E9;
+
+  font-family: var(--font-script);
+  font-size: 27px;
+
+  box-shadow:
+    0 3px 8px rgba(65, 48, 22, 0.25),
+    inset 0 0 0 3px rgba(255,255,255,0.15);
+
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease;
+
+  z-index: 5;
+}
+
+.ampersand {
+  font-size: 17px;
+}
+
+/* Estado aberto */
+
+.open .flap {
+  transform: rotateX(180deg);
+}
+
+.open .seal {
+  opacity: 0;
+
+  transform:
+    translate(-50%, -50%) scale(0.7);
+
+  pointer-events: none;
+}
+
+.open .card {
+  transform: translateY(-85%);
+}
+
+/* Texto inferior */
+
+.subtitle {
+  max-width: 320px;
+
+  color: var(--color-sage);
+
+  font-family: var(--font-body);
+  font-size: 20px;
+
+  line-height: 1.4;
+}
+
+/* Responsividade */
+
+@media (max-width: 480px) {
+  .scene {
+    gap: 14px;
+  }
+
+  .envelope {
+    width: min(88vw, 350px);
+  }
+
+  .seal {
+    width: 56px;
+    height: 56px;
+
+    font-size: 24px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+  }
+}
+
+/* Acessibilidade */
+
+@media (prefers-reduced-motion: reduce) {
+  .flap,
+  .seal,
+  .card {
+    transition: none;
+  }
+}
