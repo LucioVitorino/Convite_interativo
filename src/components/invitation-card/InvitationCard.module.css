@@ -1,0 +1,27 @@
+
+.card {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.invitation {
+  width: 100%;
+
+  overflow: hidden;
+
+  background: #F7F4EC;
+
+  box-shadow:
+    0 12px 35px rgba(65, 52, 30, 0.12);
+}
+
+.invitationImage {
+  display: block;
+
+  width: 100%;
+  height: auto;
+
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}

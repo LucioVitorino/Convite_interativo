@@ -61,30 +61,101 @@
 
 /* Envelope */
 
-.envelope {
+.stage {
   position: relative;
-
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
+  isolation: isolate;
 
   width: min(82vw, 390px);
   aspect-ratio: 1.48;
 
-  margin: 28px 0;
-
-  cursor: pointer;
-  perspective: 1000px;
-
-  filter:
-    drop-shadow(0 18px 22px rgba(65, 52, 30, 0.16));
+  margin: 45px 0 28px;
 }
 
-.envelope:focus-visible {
+/* Área de recorte do cartão */
+
+.cardViewport {
+  position: absolute;
+
+  top: -650px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  overflow: hidden;
+
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Cartão */
+
+.cardSlot {
+  position: absolute;
+
+  top: 666px;
+  left: 0;
+
+  width: 100%;
+
+  pointer-events: none;
+
+  user-select: none;
+  -webkit-user-select: none;
+
+  will-change: transform;
+}
+
+/* Permitir arrastamento depois de abrir */
+
+.stageOpen .cardSlot {
+  pointer-events: auto;
+  cursor: grab;
+
+  touch-action: none;
+}
+
+.stageOpen .cardSlot.dragging {
+  cursor: grabbing;
+}
+
+/* Evitar arrastamento nativo da imagem */
+
+.cardSlot img {
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+/* Botão para abrir */
+
+.envelopeTrigger {
+  position: absolute;
+  inset: 0;
+
+  z-index: 6;
+
+  width: 100%;
+  height: 100%;
+
+  padding: 0;
+  border: 0;
+
+  background: transparent;
+
+  cursor: pointer;
+}
+
+.envelopeTrigger:focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 8px;
-  border-radius: 5px;
+}
+
+/* Estrutura visual do envelope */
+
+.envelope {
+  position: absolute;
+  inset: 0;
+
+  pointer-events: none;
 }
 
 /* Parte traseira */
@@ -103,39 +174,6 @@
   );
 
   z-index: 0;
-}
-
-/* Cartão */
-
-.card {
-  position: absolute;
-
-  left: 8%;
-  bottom: 4%;
-
-  width: 84%;
-  height: 90%;
-
-  background: linear-gradient(
-    135deg,
-    #FFFEF9,
-    #F4EFE4
-  );
-
-  border: 1px solid #DED3BC;
-  border-radius: 3px;
-
-  box-shadow:
-    0 2px 8px rgba(65, 52, 30, 0.12);
-
-  transform: translateY(0);
-
-  transition:
-    transform 2600ms cubic-bezier(0.22, 0.61, 0.36, 1);
-
-  transition-delay: 300ms;
-
-  z-index: 1;
 }
 
 /* Dobras laterais */
@@ -209,15 +247,11 @@
     50% 59%
   );
 
-  filter: drop-shadow(
-    0 3px 3px rgba(70, 55, 30, 0.12)
-  );
-
   transform-origin: top center;
   transform: rotateX(0deg);
 
   transition:
-    transform 1800ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    transform 1000ms cubic-bezier(0.22, 0.61, 0.36, 1);
 
   backface-visibility: hidden;
 
@@ -272,26 +306,20 @@
   font-size: 17px;
 }
 
-/* Estado aberto */
+/* Envelope aberto */
 
-.open .flap {
+.stageOpen .flap {
   transform: rotateX(180deg);
 }
 
-.open .seal {
+.stageOpen .seal {
   opacity: 0;
 
   transform:
     translate(-50%, -50%) scale(0.7);
-
-  pointer-events: none;
 }
 
-.open .card {
-  transform: translateY(-85%);
-}
-
-/* Texto inferior */
+/* Texto de orientação */
 
 .subtitle {
   max-width: 320px;
@@ -304,6 +332,85 @@
   line-height: 1.4;
 }
 
+/* Área de resposta */
+
+.response {
+  width: 100%;
+  max-width: 480px;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 12px;
+
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+
+  transform: translateY(18px);
+
+  pointer-events: none;
+
+  transition:
+    max-height 700ms ease,
+    opacity 500ms ease,
+    transform 700ms ease;
+}
+
+.responseVisible {
+  max-height: 500px;
+
+  opacity: 1;
+  transform: translateY(0);
+
+  pointer-events: auto;
+}
+
+.response label {
+  color: var(--color-gold);
+
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.response textarea {
+  width: 100%;
+  min-height: 130px;
+
+  padding: 16px;
+
+  resize: vertical;
+
+  border: 1px solid #D8CBAE;
+  border-radius: 6px;
+
+  background: #FFFEF9;
+
+  color: #29271F;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+
+  outline: none;
+
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.response textarea:focus {
+  border-color: #806A3E;
+
+  box-shadow:
+    0 0 0 3px rgba(128, 106, 62, 0.12);
+}
+
+.response textarea::placeholder {
+  color: #999184;
+}
+
 /* Responsividade */
 
 @media (max-width: 480px) {
@@ -311,8 +418,12 @@
     gap: 14px;
   }
 
-  .envelope {
+  .stage {
     width: min(88vw, 350px);
+  }
+
+  .subtitle {
+    font-size: 18px;
   }
 
   .seal {
@@ -322,7 +433,7 @@
     font-size: 24px;
   }
 
-  .subtitle {
+  .response label {
     font-size: 18px;
   }
 }
@@ -332,7 +443,110 @@
 @media (prefers-reduced-motion: reduce) {
   .flap,
   .seal,
-  .card {
+  .response {
     transition: none;
   }
 }
+
+
+/* Campo de nome */
+
+.response input {
+  width: 100%;
+
+  padding: 14px 16px;
+
+  border: 1px solid #D8CBAE;
+  border-radius: 6px;
+
+  background: #FFFEF9;
+  color: #29271F;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+
+  outline: none;
+
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.response input:focus {
+  border-color: #806A3E;
+
+  box-shadow:
+    0 0 0 3px rgba(128, 106, 62, 0.12);
+}
+
+.response input::placeholder {
+  color: #999184;
+}
+
+/* Botão de envio */
+
+.submitButton {
+  width: 100%;
+
+  padding: 14px 20px;
+
+  border: 1px solid #806A3E;
+  border-radius: 6px;
+
+  background: #806A3E;
+  color: #FFFEF9;
+
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 200ms ease,
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.submitButton:hover:not(:disabled) {
+  background: #69552F;
+  transform: translateY(-1px);
+}
+
+.submitButton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Mensagens de estado */
+
+.feedback {
+  color: #A34B3D;
+
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.feedbackSuccess {
+  color: #55734F;
+}
+
+/* Campo invisível anti-bot */
+
+.honeypot {
+  position: absolute;
+
+  width: 1px;
+  height: 1px;
+
+  padding: 0;
+  margin: -1px;
+
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+
+  white-space: nowrap;
+  border: 0;
+}
+
