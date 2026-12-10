@@ -1,64 +1,21 @@
 
-import { Resend } from "resend";
-
-// Limite: 3 tentativas em cada janela de 10 minutos.
-const LIMITE_ENVIO = 3;
-const DURACAO_JANELA = 10 * 60 * 1000;
-
-type RateLimitEntry = {
-  tentativas: number;
-  reiniciaEm: number;
-};
-
-// Armazenamento temporário em memória.
-const registos = new Map<string, RateLimitEntry>();
-
-function verificarLimite(ip: string) {
-  const agora = Date.now();
-
-  // Limpa registos expirados.
-  for (const [chave, registo] of registos) {
-    if (agora >= registo.reiniciaEm) {
-      registos.delete(chave);
-    }
-  }
-
-  const registo = registos.get(ip);
-
-  if (!registo || agora >= registo.reiniciaEm) {
-    registos.set(ip, {
-      tentativas: 1,
-      reiniciaEm: agora + DURACAO_JANELA,
-    });
-
-    return {
-      permitido: true,
-      espera: 0,
-    };
-  }
-
-  if (registo.tentativas >= LIMITE_ENVIO) {
-    return {
-      permitido: false,
-      espera: Math.ceil((registo.reiniciaEm - agora) / 1000),
-    };
-  }
-
-  registo.tentativas++;
-
-  return {
-    permitido: true,
-    espera: 0,
-  };
-}
+import { isIP } from "node:net";
+import { rateLimitResposta } from "@/lib/ratelimit";
+import { enviarEmailResposta } from "@/lib/gmail";
 
 export async function POST(request: Request) {
   try {
-    const apiKey = process.env.RESEND_API_KEY;
-    const emailDestino = process.env.EMAIL_DESTINO;
+    // Verificar a configuração da Gmail API.
+    const configuracaoCompleta =
+      process.env.GOOGLE_CLIENT_ID &&
+      process.env.GOOGLE_CLIENT_SECRET &&
+      process.env.GOOGLE_REDIRECT_URI &&
+      process.env.GOOGLE_REFRESH_TOKEN &&
+      process.env.GMAIL_USER &&
+      process.env.EMAIL_DESTINO;
 
-    if (!apiKey || !emailDestino) {
-      console.error("Configuração do Resend incompleta.");
+    if (!configuracaoCompleta) {
+      console.error("Configuração da Gmail API incompleta.");
 
       return Response.json(
         { message: "O serviço de envio não está configurado." },
@@ -108,18 +65,54 @@ export async function POST(request: Request) {
     }
 
     // Identificação do endereço IP.
-    const ip =
-      request.headers
-        .get("x-forwarded-for")
-        ?.split(",")[0]
-        ?.trim() ||
-      request.headers.get("x-real-ip") ||
-      "unknown";
+    // Identificação do endereço IP.
+const cabecalhoIp = process.env.VERCEL
+  ? request.headers.get("x-vercel-forwarded-for") ??
+    request.headers.get("x-forwarded-for")
+  : request.headers.get("x-forwarded-for") ??
+    request.headers.get("x-real-ip");
 
-    // Verificação do limite de envios.
-    const limite = verificarLimite(ip);
+const ipRecebido = cabecalhoIp?.split(",")[0]?.trim();
 
-    if (!limite.permitido) {
+let ip: string;
+
+if (ipRecebido && isIP(ipRecebido)) {
+  ip = ipRecebido;
+} else if (process.env.VERCEL) {
+  console.error("Não foi possível identificar o IP do visitante.");
+
+  return Response.json(
+    { message: "Serviço temporariamente indisponível." },
+    { status: 503 }
+  );
+} else {
+  // Ambiente local de desenvolvimento.
+  ip = "127.0.0.1";
+}
+
+    // Verificação do limite através do Upstash Redis.
+    let limite;
+
+    try {
+      limite = await rateLimitResposta.limit(ip);
+    } catch (error) {
+      console.error("Erro ao comunicar com o Upstash:", error);
+
+      return Response.json(
+        {
+          message:
+            "O serviço está temporariamente indisponível. Tente novamente.",
+        },
+        { status: 503 }
+      );
+    }
+
+    if (!limite.success) {
+      const espera = Math.max(
+        1,
+        Math.ceil((limite.reset - Date.now()) / 1000)
+      );
+
       return Response.json(
         {
           message:
@@ -128,45 +121,22 @@ export async function POST(request: Request) {
         {
           status: 429,
           headers: {
-            "Retry-After": String(limite.espera),
+            "Retry-After": String(espera),
           },
         }
       );
     }
 
-    // Envio através do Resend.
-    const resend = new Resend(apiKey);
-
-    const { data, error } = await resend.emails.send({
-      from: "Albano & Josefina <onboarding@resend.dev>",
-      to: [emailDestino],
-      subject: `Resposta ao convite — ${nome}`,
-      text: [
-        "Recebeste uma nova resposta ao convite de casamento.",
-        "",
-        `Nome do convidado: ${nome}`,
-        "",
-        "Resposta:",
-        resposta,
-      ].join("\n"),
+    // Envio através da Gmail API.
+    const resultado = await enviarEmailResposta({
+      nome,
+      resposta,
     });
-
-    if (error) {
-      console.error("Erro do Resend:", error);
-
-      return Response.json(
-        {
-          message:
-            "Não foi possível enviar a resposta. Tente novamente.",
-        },
-        { status: 502 }
-      );
-    }
 
     return Response.json(
       {
         message: "Resposta enviada com sucesso.",
-        id: data?.id,
+        id: resultado.id,
       },
       { status: 200 }
     );
@@ -175,9 +145,10 @@ export async function POST(request: Request) {
 
     return Response.json(
       {
-        message: "Ocorreu um erro inesperado. Tente novamente.",
+        message:
+          "Não foi possível enviar a resposta. Tente novamente.",
       },
-      { status: 500 }
+      { status: 502 }
     );
   }
 }
