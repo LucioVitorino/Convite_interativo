@@ -12,7 +12,6 @@ export async function enviarEmailResposta({
 }: DadosEmail) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
   const remetente = process.env.GMAIL_USER;
   const destinatario = process.env.EMAIL_DESTINO;
@@ -20,7 +19,6 @@ export async function enviarEmailResposta({
   if (
     !clientId ||
     !clientSecret ||
-    !redirectUri ||
     !refreshToken ||
     !remetente ||
     !destinatario
@@ -32,7 +30,6 @@ export async function enviarEmailResposta({
   const oauth2Client = new google.auth.OAuth2(
     clientId,
     clientSecret,
-    redirectUri
   );
 
   // Associar a autorização já concedida
