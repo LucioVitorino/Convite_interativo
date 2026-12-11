@@ -7,15 +7,16 @@ export default function InvitationCard() {
     <article className={styles.card}>
       <div className={styles.invitation}>
         <Image
-          src="/images/convite-original.jpeg"
-          alt="Convite original de casamento de Albano e Josefina"
-          width={848}
-          height={1264}
-          priority
-          sizes="(max-width: 600px) 92vw, 390px"
-          className={styles.invitationImage}
-          draggable={false}
-        />
+  src="/images/convite-original.jpeg"
+  alt="Convite original de casamento de Albano e Josefina"
+  width={848}
+  height={1264}
+  priority
+  unoptimized
+  sizes="(max-width: 600px) 92vw, 390px"
+  className={styles.invitationImage}
+  draggable={false}
+/>
       </div>
     </article>
   );

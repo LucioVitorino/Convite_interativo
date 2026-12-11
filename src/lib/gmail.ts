@@ -14,22 +14,38 @@ export async function enviarEmailResposta({
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const refreshToken = process.env.GOOGLE_REFRESH_TOKEN;
   const remetente = process.env.GMAIL_USER;
-  const destinatario = process.env.EMAIL_DESTINO;
+
+  // Três destinatários
+  const destinatarioNoivo = process.env.EMAIL_DESTINO;
+  const destinatarioDesenvolvedor =
+    process.env.EMAIL_DESTINO_DESENVOLVEDOR;
+  const destinatarioNoiva = process.env.EMAIL_DESTINO_NOIVA;
 
   if (
     !clientId ||
     !clientSecret ||
     !refreshToken ||
     !remetente ||
-    !destinatario
+    !destinatarioNoivo ||
+    !destinatarioDesenvolvedor ||
+    !destinatarioNoiva
   ) {
-    throw new Error("Configuração da Gmail API incompleta.");
+    throw new Error(
+      "Configuração da Gmail API ou dos destinatários incompleta."
+    );
   }
+
+  // Reunir os três destinatários
+  const destinatarios = [
+    destinatarioNoivo,
+    destinatarioDesenvolvedor,
+    destinatarioNoiva,
+  ];
 
   // Criar o cliente OAuth2
   const oauth2Client = new google.auth.OAuth2(
     clientId,
-    clientSecret,
+    clientSecret
   );
 
   // Associar a autorização já concedida
@@ -44,7 +60,8 @@ export async function enviarEmailResposta({
   });
 
   // Preparar o conteúdo do e-mail
-  const assunto = `Resposta ao convite - ${nome}`;
+  const nomeSeguro = nome.replace(/[\r\n]/g, " ");
+  const assunto = `Resposta ao convite - ${nomeSeguro}`;
 
   const corpo = [
     "Recebeste uma nova resposta ao convite de casamento.",
@@ -68,8 +85,9 @@ export async function enviarEmailResposta({
 
   // Construir a mensagem MIME
   const mensagem = [
-    `From: "Albano & Josefina" <${remetente}>`,
-    `To: ${destinatario}`,
+  `From: "Albano & Josefina" <${remetente}>`,
+  `To: ${destinatarioNoivo}`,
+  `Bcc: ${destinatarioDesenvolvedor}, ${destinatarioNoiva}`,
     `Subject: =?UTF-8?B?${assuntoCodificado}?=`,
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
@@ -84,7 +102,7 @@ export async function enviarEmailResposta({
     "utf-8"
   ).toString("base64url");
 
-  // Enviar o e-mail
+  // Enviar uma única mensagem aos três destinatários
   const resultado = await gmail.users.messages.send({
     userId: "me",
     requestBody: {
